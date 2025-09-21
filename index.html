@@ -1,0 +1,1341 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Recicla Local — Onde Aceitam Reciclagem</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-sA+e2QkQ1r4H2v8k8g1FQp0h0UqvX0lH8f4g+3qj0zM=" crossorigin=""/>
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap');
+    
+    :root{
+      --primary: #10b981;
+      --primary-dark: #059669;
+      --primary-light: rgba(16, 185, 129, 0.1);
+      --secondary: #6366f1;
+      --accent: #f59e0b;
+      --success: #10b981;
+      --warning: #f59e0b;
+      --error: #ef4444;
+      --bg-primary: #0f172a;
+      --bg-secondary: #1e293b;
+      --bg-light: #f8fafc;
+      --card-bg: rgba(255, 255, 255, 0.95);
+      --card-dark: rgba(30, 41, 59, 0.95);
+      --text-primary: #0f172a;
+      --text-secondary: #64748b;
+      --text-light: #94a3b8;
+      --text-white: #ffffff;
+      --border: rgba(226, 232, 240, 0.8);
+      --shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+      --shadow-lg: 0 25px 50px -12px rgba(0, 0, 0, 0.25);
+      --border-radius: 16px;
+      --border-radius-sm: 8px;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: 'Poppins', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      min-height: 100vh;
+      color: var(--text-primary);
+      line-height: 1.6;
+    }
+
+    .glass-effect {
+      background: rgba(255, 255, 255, 0.1);
+      backdrop-filter: blur(10px);
+      border: 1px solid rgba(255, 255, 255, 0.2);
+    }
+
+    header {
+      background: linear-gradient(135deg, var(--primary) 0%, var(--secondary) 100%);
+      color: var(--text-white);
+      padding: 2rem 1rem;
+      text-align: center;
+      position: relative;
+      overflow: hidden;
+    }
+
+    header::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><defs><pattern id="grain" width="100" height="100" patternUnits="userSpaceOnUse"><circle cx="25" cy="25" r="1" fill="white" opacity="0.1"/><circle cx="75" cy="75" r="1" fill="white" opacity="0.1"/><circle cx="50" cy="10" r="0.5" fill="white" opacity="0.1"/><circle cx="20" cy="80" r="0.5" fill="white" opacity="0.1"/></pattern></defs><rect width="100%" height="100%" fill="url(%23grain)"/></svg>');
+      animation: float 20s infinite;
+    }
+
+    @keyframes float {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-10px); }
+    }
+
+    header h1 {
+      font-size: clamp(1.5rem, 4vw, 2.5rem);
+      font-weight: 700;
+      position: relative;
+      z-index: 1;
+      text-shadow: 0 2px 4px rgba(0,0,0,0.1);
+    }
+
+    header p {
+      margin-top: 0.5rem;
+      opacity: 0.9;
+      font-size: 1.1rem;
+      position: relative;
+      z-index: 1;
+    }
+
+    .container {
+      max-width: 1400px;
+      margin: -2rem auto 2rem;
+      padding: 0 1rem;
+      position: relative;
+      z-index: 10;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: 1fr 420px;
+      gap: 2rem;
+      align-items: start;
+    }
+
+    .card {
+      background: var(--card-bg);
+      backdrop-filter: blur(20px);
+      border-radius: var(--border-radius);
+      box-shadow: var(--shadow);
+      border: 1px solid var(--border);
+      overflow: hidden;
+      transition: all 0.3s ease;
+    }
+
+    .card:hover {
+      box-shadow: var(--shadow-lg);
+      transform: translateY(-2px);
+    }
+
+    .card-header {
+      padding: 1.5rem 2rem;
+      border-bottom: 1px solid var(--border);
+      background: linear-gradient(135deg, var(--primary-light) 0%, rgba(99, 102, 241, 0.05) 100%);
+    }
+
+    .card-header h2 {
+      font-size: 1.5rem;
+      font-weight: 600;
+      color: var(--primary-dark);
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .card-body {
+      padding: 2rem;
+    }
+
+    .form-group {
+      margin-bottom: 1.5rem;
+    }
+
+    .form-row {
+      display: grid;
+      gap: 1rem;
+      grid-template-columns: 2fr 1fr;
+    }
+
+    .form-row.equal {
+      grid-template-columns: 1fr 1fr;
+    }
+
+    label {
+      display: block;
+      font-size: 0.875rem;
+      font-weight: 500;
+      color: var(--text-secondary);
+      margin-bottom: 0.5rem;
+    }
+
+    input[type=text], 
+    input[type=number], 
+    select, 
+    textarea {
+      width: 100%;
+      padding: 0.875rem 1rem;
+      border: 2px solid var(--border);
+      border-radius: var(--border-radius-sm);
+      font-size: 0.875rem;
+      font-family: inherit;
+      background: rgba(255, 255, 255, 0.8);
+      transition: all 0.3s ease;
+      backdrop-filter: blur(10px);
+    }
+
+    input[type=text]:focus, 
+    input[type=number]:focus, 
+    select:focus, 
+    textarea:focus {
+      outline: none;
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.1);
+      background: rgba(255, 255, 255, 0.95);
+      transform: translateY(-1px);
+    }
+
+    .checkbox-group {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      padding: 0.5rem 0;
+    }
+
+    input[type=checkbox] {
+      width: 1.25rem;
+      height: 1.25rem;
+      accent-color: var(--primary);
+    }
+
+    button {
+      background: linear-gradient(135deg, var(--primary) 0%, var(--primary-dark) 100%);
+      color: var(--text-white);
+      padding: 0.875rem 1.5rem;
+      border: none;
+      border-radius: var(--border-radius-sm);
+      font-size: 0.875rem;
+      font-weight: 500;
+      font-family: inherit;
+      cursor: pointer;
+      transition: all 0.3s ease;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      box-shadow: 0 4px 12px rgba(16, 185, 129, 0.3);
+    }
+
+    button:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 8px 20px rgba(16, 185, 129, 0.4);
+    }
+
+    button.secondary {
+      background: linear-gradient(135deg, var(--secondary) 0%, #4f46e5 100%);
+      box-shadow: 0 4px 12px rgba(99, 102, 241, 0.3);
+    }
+
+    button.secondary:hover {
+      box-shadow: 0 8px 20px rgba(99, 102, 241, 0.4);
+    }
+
+    button.ghost {
+      background: transparent;
+      color: var(--primary);
+      border: 2px solid var(--primary);
+      box-shadow: none;
+    }
+
+    button.ghost:hover {
+      background: var(--primary);
+      color: var(--text-white);
+    }
+
+    button.small {
+      padding: 0.5rem 1rem;
+      font-size: 0.75rem;
+    }
+
+    button.danger {
+      background: linear-gradient(135deg, var(--error) 0%, #dc2626 100%);
+      box-shadow: 0 4px 12px rgba(239, 68, 68, 0.3);
+    }
+
+    button.danger:hover {
+      box-shadow: 0 8px 20px rgba(239, 68, 68, 0.4);
+    }
+
+    .button-group {
+      display: flex;
+      gap: 1rem;
+      flex-wrap: wrap;
+      align-items: center;
+      margin-top: 1.5rem;
+    }
+
+    .photo-upload {
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+      flex-wrap: wrap;
+    }
+
+    .photo-preview {
+      width: 80px;
+      height: 60px;
+      object-fit: cover;
+      border-radius: var(--border-radius-sm);
+      border: 2px solid var(--border);
+      box-shadow: var(--shadow);
+    }
+
+    .location-controls {
+      display: flex;
+      gap: 0.75rem;
+      flex-wrap: wrap;
+      margin-bottom: 1rem;
+    }
+
+    #map {
+      height: 300px;
+      border-radius: var(--border-radius-sm);
+      border: 2px solid var(--border);
+      box-shadow: var(--shadow);
+      overflow: hidden;
+    }
+
+    .search-filters {
+      display: flex;
+      flex-direction: column;
+      gap: 1rem;
+    }
+
+    .filter-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1rem;
+    }
+
+    .list-container {
+      max-height: 60vh;
+      overflow-y: auto;
+      scrollbar-width: thin;
+      scrollbar-color: var(--primary) transparent;
+    }
+
+    .list-container::-webkit-scrollbar {
+      width: 6px;
+    }
+
+    .list-container::-webkit-scrollbar-track {
+      background: transparent;
+    }
+
+    .list-container::-webkit-scrollbar-thumb {
+      background: var(--primary);
+      border-radius: 3px;
+    }
+
+    .list-item {
+      padding: 1.5rem;
+      border-radius: var(--border-radius-sm);
+      border: 1px solid var(--border);
+      margin-bottom: 1rem;
+      background: rgba(255, 255, 255, 0.7);
+      backdrop-filter: blur(10px);
+      transition: all 0.3s ease;
+    }
+
+    .list-item:hover {
+      background: rgba(255, 255, 255, 0.9);
+      transform: translateX(4px);
+      box-shadow: var(--shadow);
+    }
+
+    .item-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      margin-bottom: 1rem;
+    }
+
+    .item-title {
+      font-size: 1.1rem;
+      font-weight: 600;
+      color: var(--text-primary);
+      margin-bottom: 0.25rem;
+    }
+
+    .item-meta {
+      font-size: 0.875rem;
+      color: var(--text-secondary);
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .item-body {
+      display: flex;
+      gap: 1rem;
+      margin-bottom: 1rem;
+    }
+
+    .item-info {
+      flex: 1;
+    }
+
+    .material-tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+      margin-bottom: 0.5rem;
+    }
+
+    .material-tag {
+      background: linear-gradient(135deg, var(--primary-light) 0%, rgba(99, 102, 241, 0.1) 100%);
+      color: var(--primary-dark);
+      padding: 0.25rem 0.75rem;
+      border-radius: 20px;
+      font-size: 0.75rem;
+      font-weight: 500;
+      border: 1px solid rgba(16, 185, 129, 0.2);
+    }
+
+    .status-badge {
+      background: linear-gradient(135deg, var(--success) 0%, var(--primary-dark) 100%);
+      color: var(--text-white);
+      padding: 0.5rem 1rem;
+      border-radius: 20px;
+      font-size: 0.75rem;
+      font-weight: 600;
+      white-space: nowrap;
+      display: flex;
+      align-items: center;
+      gap: 0.25rem;
+      box-shadow: 0 2px 8px rgba(16, 185, 129, 0.3);
+    }
+
+    .status-badge.no-pay {
+      background: linear-gradient(135deg, var(--text-light) 0%, var(--text-secondary) 100%);
+      box-shadow: 0 2px 8px rgba(100, 116, 139, 0.3);
+    }
+
+    .item-actions {
+      display: flex;
+      gap: 0.5rem;
+      flex-wrap: wrap;
+    }
+
+    .count-badge {
+      background: linear-gradient(135deg, var(--accent) 0%, #d97706 100%);
+      color: var(--text-white);
+      padding: 0.5rem 1rem;
+      border-radius: 20px;
+      font-size: 0.875rem;
+      font-weight: 600;
+      box-shadow: 0 2px 8px rgba(245, 158, 11, 0.3);
+      display: inline-flex;
+      align-items: center;
+      gap: 0.25rem;
+    }
+
+    .divider {
+      height: 1px;
+      background: linear-gradient(90deg, transparent 0%, var(--border) 50%, transparent 100%);
+      margin: 2rem 0;
+    }
+
+    .help-text {
+      font-size: 0.75rem;
+      color: var(--text-light);
+      display: flex;
+      align-items: center;
+      gap: 0.25rem;
+      margin-top: 0.5rem;
+    }
+
+    /* Animations */
+    @keyframes fadeInUp {
+      from {
+        opacity: 0;
+        transform: translateY(20px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    .card {
+      animation: fadeInUp 0.5s ease forwards;
+    }
+
+    .card:nth-child(2) {
+      animation-delay: 0.1s;
+    }
+
+    .list-item {
+      animation: fadeInUp 0.3s ease forwards;
+    }
+
+    /* Responsive Design */
+    @media (max-width: 1024px) {
+      .grid {
+        grid-template-columns: 1fr;
+      }
+      
+      .container {
+        padding: 0 1rem;
+      }
+    }
+
+    @media (max-width: 768px) {
+      header {
+        padding: 1.5rem 1rem;
+      }
+
+      .card-body {
+        padding: 1.5rem;
+      }
+
+      .card-header {
+        padding: 1rem 1.5rem;
+      }
+
+      .form-row {
+        grid-template-columns: 1fr;
+      }
+
+      .form-row.equal {
+        grid-template-columns: 1fr;
+      }
+
+      .filter-row {
+        grid-template-columns: 1fr;
+      }
+
+      .button-group {
+        justify-content: stretch;
+      }
+
+      .button-group button {
+        flex: 1;
+        justify-content: center;
+        min-width: auto;
+      }
+
+      .item-header {
+        flex-direction: column;
+        gap: 0.5rem;
+        align-items: flex-start;
+      }
+
+      .item-body {
+        flex-direction: column;
+      }
+
+      .location-controls {
+        justify-content: stretch;
+      }
+
+      .location-controls button {
+        flex: 1;
+        justify-content: center;
+      }
+    }
+
+    @media (max-width: 480px) {
+      .container {
+        margin-top: -1rem;
+      }
+
+      header h1 {
+        font-size: 1.5rem;
+      }
+
+      .card-body {
+        padding: 1rem;
+      }
+
+      .card-header {
+        padding: 1rem;
+      }
+
+      #map {
+        height: 250px;
+      }
+
+      .item-actions {
+        justify-content: stretch;
+      }
+
+      .item-actions button {
+        flex: 1;
+        justify-content: center;
+        font-size: 0.75rem;
+        padding: 0.5rem 0.75rem;
+      }
+    }
+
+    /* Dark mode support */
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --card-bg: rgba(30, 41, 59, 0.95);
+        --text-primary: #f1f5f9;
+        --text-secondary: #cbd5e1;
+        --border: rgba(51, 65, 85, 0.8);
+      }
+
+      input[type=text], 
+      input[type=number], 
+      select, 
+      textarea {
+        background: rgba(30, 41, 59, 0.8);
+        color: var(--text-primary);
+        border-color: var(--border);
+      }
+
+      input[type=text]:focus, 
+      input[type=number]:focus, 
+      select:focus, 
+      textarea:focus {
+        background: rgba(30, 41, 59, 0.95);
+      }
+
+      .list-item {
+        background: rgba(30, 41, 59, 0.7);
+      }
+
+      .list-item:hover {
+        background: rgba(30, 41, 59, 0.9);
+      }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1><i class="fas fa-recycle"></i> Recicla Local</h1>
+    <p>Cadastre e encontre pontos que aceitam materiais recicláveis</p>
+  </header>
+
+  <main class="container">
+    <div class="grid">
+      <!-- Form -->
+      <section class="card">
+        <div class="card-header">
+          <h2><i class="fas fa-plus-circle"></i> Adicionar / Editar Ponto</h2>
+        </div>
+        <div class="card-body">
+          <form id="pointForm" autocomplete="off">
+            <div class="form-group">
+              <label for="name"><i class="fas fa-store"></i> Nome do local *</label>
+              <input id="name" name="name" type="text" required placeholder="Ex: Ecoponto Centro, Cooperativa Verde" />
+            </div>
+
+            <div class="form-group">
+              <div class="form-row">
+                <div>
+                  <label for="street"><i class="fas fa-map-marker-alt"></i> Endereço</label>
+                  <input id="street" name="street" type="text" placeholder="Rua, Avenida, número..." />
+                </div>
+                <div>
+                  <label for="cep"><i class="fas fa-mail-bulk"></i> CEP</label>
+                  <input id="cep" name="cep" type="text" placeholder="00000-000" />
+                </div>
+              </div>
+            </div>
+
+            <div class="form-group">
+              <div class="form-row equal">
+                <div>
+                  <label for="neighborhood"><i class="fas fa-home"></i> Bairro</label>
+                  <input id="neighborhood" name="neighborhood" type="text" placeholder="Bairro" />
+                </div>
+                <div>
+                  <label for="city"><i class="fas fa-city"></i> Cidade *</label>
+                  <input id="city" name="city" type="text" placeholder="Cidade" required />
+                </div>
+              </div>
+            </div>
+
+            <div class="form-group">
+              <div class="form-row equal">
+                <div>
+                  <label for="state"><i class="fas fa-map"></i> Estado *</label>
+                  <input id="state" name="state" type="text" placeholder="Ex: SP, RJ, AM" required />
+                </div>
+                <div>
+                  <label for="country"><i class="fas fa-flag"></i> País *</label>
+                  <input id="country" name="country" type="text" placeholder="País" value="Brasil" required />
+                </div>
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label for="items"><i class="fas fa-recycle"></i> Materiais aceitos</label>
+              <input id="items" name="items" type="text" placeholder="papel, plástico, vidro, metal, eletrônicos..." />
+              <div class="help-text">
+                <i class="fas fa-info-circle"></i>
+                Separe os materiais por vírgula
+              </div>
+            </div>
+
+            <div class="form-group">
+              <div class="checkbox-group">
+                <input id="pays" name="pays" type="checkbox" />
+                <label for="pays"><i class="fas fa-money-bill-wave"></i> Este local paga pelos materiais?</label>
+                <input id="price" name="price" type="number" min="0" step="0.01" placeholder="R$ por kg/unidade" style="width:160px;display:none;margin-left:1rem" />
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label for="notes"><i class="fas fa-sticky-note"></i> Observações</label>
+              <textarea id="notes" name="notes" rows="3" placeholder="Horário de funcionamento, telefone, observações especiais..."></textarea>
+            </div>
+
+            <div class="form-group">
+              <label for="photo"><i class="fas fa-camera"></i> Foto do local</label>
+              <div class="photo-upload">
+                <input id="photo" accept="image/*" type="file" capture="environment" />
+                <img id="photoPreview" class="photo-preview" style="display:none" alt="preview" />
+                <button type="button" id="clearPhoto" class="small ghost" style="display:none">
+                  <i class="fas fa-times"></i> Remover
+                </button>
+              </div>
+              <div class="help-text">
+                <i class="fas fa-mobile-alt"></i>
+                Em dispositivos móveis, use para abrir a câmera
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label><i class="fas fa-map-pin"></i> Localização</label>
+              <div class="location-controls">
+                <button type="button" id="useMyLocation" class="small secondary">
+                  <i class="fas fa-location-arrow"></i> Minha Localização
+                </button>
+                <button type="button" id="pickOnMap" class="small ghost">
+                  <i class="fas fa-map-marked-alt"></i> Marcar no Mapa
+                </button>
+              </div>
+              <div class="form-row equal">
+                <input id="lat" name="lat" type="text" placeholder="Latitude" readonly />
+                <input id="lng" name="lng" type="text" placeholder="Longitude" readonly />
+              </div>
+              <div id="map"></div>
+            </div>
+
+            <div class="button-group">
+              <button type="submit">
+                <i class="fas fa-save"></i> Salvar Ponto
+              </button>
+              <button type="button" id="clearBtn" class="ghost">
+                <i class="fas fa-eraser"></i> Limpar
+              </button>
+              <div class="help-text" style="margin-left: auto;">
+                <i class="fas fa-database"></i>
+                Dados salvos localmente no seu dispositivo
+              </div>
+            </div>
+
+            <input type="hidden" id="editingId" />
+          </form>
+
+          <div class="divider"></div>
+
+          <div class="button-group">
+            <button id="exportBtn" class="small secondary">
+              <i class="fas fa-download"></i> Exportar CSV
+            </button>
+            <label for="importFile" class="small ghost" style="display:inline-flex;align-items:center;gap:0.5rem;padding:0.5rem 1rem;border-radius:8px;cursor:pointer;border:2px solid var(--primary);color:var(--primary);transition:all 0.3s ease;">
+              <i class="fas fa-upload"></i> Importar CSV
+              <input id="importFile" type="file" accept="text/csv" style="display:none" />
+            </label>
+            <button id="clearAll" class="small danger">
+              <i class="fas fa-trash-alt"></i> Apagar Todos
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Lista e filtros -->
+      <aside>
+        <div class="card">
+          <div class="card-header">
+            <h2><i class="fas fa-search"></i> Buscar e Filtrar</h2>
+          </div>
+          <div class="card-body">
+            <div class="search-filters">
+              <input id="search" placeholder="🔍 Pesquisar por nome, cidade, bairro ou material..." />
+              <div class="filter-row">
+                <select id="filterCity">
+                  <option value="">🏙️ Todas as cidades</option>
+                </select>
+                <select id="filterPays">
+                  <option value="">💰 Pagamento</option>
+                  <option value="yes">Pagam pelos materiais</option>
+                  <option value="no">Não pagam</option>
+                </select>
+              </div>
+              <div class="button-group">
+                <button id="refreshList" class="small">
+                  <i class="fas fa-sync-alt"></i> Atualizar
+                </button>
+                <button id="showMap" class="small ghost">
+                  <i class="fas fa-external-link-alt"></i> Abrir Maps
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card" style="margin-top: 1rem;">
+          <div class="card-header">
+            <h2>
+              <i class="fas fa-map-marked-alt"></i> 
+              Locais Cadastrados 
+              <span id="count" class="count-badge">
+                <i class="fas fa-hashtag"></i> 0
+              </span>
+            </h2>
+          </div>
+          <div class="card-body">
+            <div id="list" class="list-container"></div>
+          </div>
+        </div>
+      </aside>
+    </div>
+  </main>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-o9N1j7kq3w2bX5QwZb5rjv2V6z6v1XvFQvY8m+0mYfM=" crossorigin=""></script>
+  <script>
+    // STORAGE
+    const STORAGE_KEY = 'recicla_local_points_v2'
+    const form = document.getElementById('pointForm')
+    const price = document.getElementById('price')
+    const pays = document.getElementById('pays')
+    const listEl = document.getElementById('list')
+    const search = document.getElementById('search')
+    const filterCity = document.getElementById('filterCity')
+    const filterPays = document.getElementById('filterPays')
+    const count = document.getElementById('count')
+    const editingId = document.getElementById('editingId')
+    const photoInput = document.getElementById('photo')
+    const photoPreview = document.getElementById('photoPreview')
+    const clearPhoto = document.getElementById('clearPhoto')
+    const latInput = document.getElementById('lat')
+    const lngInput = document.getElementById('lng')
+
+    pays.addEventListener('change',()=>{ 
+      price.style.display = pays.checked ? 'inline-block' : 'none' 
+    })
+
+    // map
+    const map = L.map('map', { center: [-3.1190, -60.0217], zoom: 5 })
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { attribution: '© OpenStreetMap contributors' }).addTo(map)
+    let tempMarker = null
+
+    // allow user to pick a point on map when in "pick" mode
+    let pickMode = false
+    document.getElementById('pickOnMap').addEventListener('click',()=>{
+      pickMode = !pickMode
+      const btn = document.getElementById('pickOnMap')
+      if (pickMode) {
+        btn.innerHTML = '<i class="fas fa-times"></i> Cancelar'
+        btn.classList.remove('ghost')
+        btn.classList.add('danger')
+        map.getContainer().style.cursor = 'crosshair'
+      } else {
+        btn.innerHTML = '<i class="fas fa-map-marked-alt"></i> Marcar no Mapa'
+        btn.classList.add('ghost')
+        btn.classList.remove('danger')
+        map.getContainer().style.cursor = ''
+      }
+    })
+
+    map.on('click', e=>{
+      if(!pickMode) return
+      const {lat,lng} = e.latlng
+      latInput.value = lat.toFixed(6)
+      lngInput.value = lng.toFixed(6)
+      if(tempMarker) map.removeLayer(tempMarker)
+      tempMarker = L.marker([lat,lng]).addTo(map)
+      pickMode = false
+      const btn = document.getElementById('pickOnMap')
+      btn.innerHTML = '<i class="fas fa-map-marked-alt"></i> Marcar no Mapa'
+      btn.classList.add('ghost')
+      btn.classList.remove('danger')
+      map.getContainer().style.cursor = ''
+    })
+
+    document.getElementById('useMyLocation').addEventListener('click',()=>{
+      if(!navigator.geolocation){ 
+        alert('❌ Geolocalização não suportada neste navegador.')
+        return 
+      }
+      const btn = document.getElementById('useMyLocation')
+      btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Obtendo...'
+      btn.disabled = true
+      
+      navigator.geolocation.getCurrentPosition(pos=>{
+        const {latitude,longitude} = pos.coords
+        latInput.value = latitude.toFixed(6)
+        lngInput.value = longitude.toFixed(6)
+        if(tempMarker) map.removeLayer(tempMarker)
+        tempMarker = L.marker([latitude,longitude]).addTo(map)
+        map.setView([latitude,longitude],15)
+        btn.innerHTML = '<i class="fas fa-check"></i> Localização Obtida!'
+        setTimeout(() => {
+          btn.innerHTML = '<i class="fas fa-location-arrow"></i> Minha Localização'
+          btn.disabled = false
+        }, 2000)
+      }, err=>{ 
+        alert('❌ Erro ao obter localização: '+err.message)
+        btn.innerHTML = '<i class="fas fa-location-arrow"></i> Minha Localização'
+        btn.disabled = false
+      }, { enableHighAccuracy:true })
+    })
+
+    // image preview to dataURL
+    let currentPhotoDataUrl = null
+    photoInput.addEventListener('change', async e=>{
+      const f = e.target.files[0]
+      if(!f) return
+      if(!f.type.startsWith('image/')){ 
+        alert('❌ Envie um arquivo de imagem válido.') 
+        return 
+      }
+      const reader = new FileReader()
+      reader.onload = ev =>{
+        currentPhotoDataUrl = ev.target.result
+        photoPreview.src = currentPhotoDataUrl
+        photoPreview.style.display = 'inline-block'
+        clearPhoto.style.display = 'inline-block'
+      }
+      reader.readAsDataURL(f)
+    })
+    
+    clearPhoto.addEventListener('click',()=>{ 
+      photoInput.value=''
+      currentPhotoDataUrl=null
+      photoPreview.style.display='none'
+      clearPhoto.style.display='none' 
+    })
+
+    function uid(){ return 'p_'+Date.now().toString(36)+'_'+Math.random().toString(36).slice(2,8) }
+    function loadPoints(){ try{ return JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]') }catch(e){return []} }
+    function savePoints(arr){ localStorage.setItem(STORAGE_KEY, JSON.stringify(arr)) }
+
+    function renderList(){
+      const q = search.value.trim().toLowerCase()
+      const cityFilter = filterCity.value
+      const paysFilter = filterPays.value
+      let points = loadPoints()
+      points = points.filter(p=>{
+        if(cityFilter && p.city !== cityFilter) return false
+        if(paysFilter==='yes' && !p.pays) return false
+        if(paysFilter==='no' && p.pays) return false
+        if(!q) return true
+        return [p.name,p.city,p.neighborhood,(p.items||'')].join(' ').toLowerCase().includes(q)
+      })
+      
+      listEl.innerHTML = ''
+      count.innerHTML = `<i class="fas fa-hashtag"></i> ${points.length}`
+      
+      if(points.length===0){ 
+        listEl.innerHTML = `
+          <div style="text-align:center;padding:3rem 1rem;color:var(--text-light);">
+            <i class="fas fa-search" style="font-size:3rem;margin-bottom:1rem;opacity:0.3;"></i>
+            <div>Nenhum ponto encontrado.</div>
+            <div style="font-size:0.875rem;margin-top:0.5rem;">Tente ajustar os filtros de busca.</div>
+          </div>
+        `
+        return 
+      }
+      
+      points.sort((a,b)=>a.name.localeCompare(b.name,'pt-BR'))
+      
+      for(const p of points){
+        const d = document.createElement('div')
+        d.className='list-item'
+        
+        const materials = (p.items || '').split(',').map(m => m.trim()).filter(Boolean)
+        const materialsHtml = materials.length ? 
+          `<div class="material-tags">${materials.map(m => `<span class="material-tag">${escapeHtml(m)}</span>`).join('')}</div>` : 
+          '<div class="material-tags"><span class="material-tag">Não especificado</span></div>'
+        
+        const statusBadge = p.pays ? 
+          '<div class="status-badge"><i class="fas fa-money-bill-wave"></i> Paga pelos materiais</div>' :
+          '<div class="status-badge no-pay"><i class="fas fa-hand-holding-heart"></i> Doação</div>'
+        
+        const imageHtml = p.photo ? 
+          `<img src="${p.photo}" class="photo-preview" alt="foto do local" style="margin-right:1rem;">` : 
+          `<div style="width:80px;height:60px;background:var(--primary-light);border-radius:8px;display:flex;align-items:center;justify-content:center;margin-right:1rem;border:2px dashed var(--primary);opacity:0.5;">
+            <i class="fas fa-image" style="color:var(--primary);"></i>
+          </div>`
+        
+        const addressParts = [p.street,p.neighborhood,p.city,p.state].filter(Boolean)
+        const fullAddress = addressParts.join(' • ')
+        
+        d.innerHTML = `
+          <div class="item-header">
+            <div>
+              <div class="item-title">${escapeHtml(p.name)}</div>
+              <div class="item-meta">
+                <i class="fas fa-map-marker-alt"></i>
+                ${escapeHtml(fullAddress || 'Endereço não informado')}
+              </div>
+            </div>
+            ${statusBadge}
+          </div>
+          
+          <div class="item-body">
+            ${imageHtml}
+            <div class="item-info">
+              ${materialsHtml}
+              ${p.notes ? `<div style="margin-top:0.5rem;font-size:0.875rem;color:var(--text-secondary);"><i class="fas fa-sticky-note"></i> ${escapeHtml(p.notes)}</div>` : ''}
+            </div>
+          </div>
+          
+          <div class="item-actions">
+            <button class="small secondary" onclick="openInMaps('${p.id}')">
+              <i class="fas fa-directions"></i> Maps
+            </button>
+            <button class="small" onclick="showOnMap('${p.id}')">
+              <i class="fas fa-map-pin"></i> Ver no Mapa
+            </button>
+            <button class="small ghost" onclick="editPoint('${p.id}')">
+              <i class="fas fa-edit"></i> Editar
+            </button>
+            <button class="small danger" onclick="deletePoint('${p.id}')">
+              <i class="fas fa-trash-alt"></i> Apagar
+            </button>
+          </div>
+        `
+        
+        listEl.appendChild(d)
+      }
+    }
+
+    function escapeHtml(s){ 
+      if(!s) return '' 
+      return s.replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])) 
+    }
+
+    window.openInMaps = function(id) {
+      const points = loadPoints()
+      const p = points.find(point => point.id === id)
+      if(!p) return
+      
+      if(p.lat && p.lng){ 
+        const url = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(p.lat + ',' + p.lng)}`
+        window.open(url,'_blank')
+        return 
+      }
+      
+      const addr = [p.street,p.neighborhood,p.city,p.state,p.country].filter(Boolean).join(', ')
+      const url = 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(addr)
+      window.open(url,'_blank')
+    }
+
+    window.showOnMap = function(id) {
+      const points = loadPoints()
+      const p = points.find(point => point.id === id)
+      if(!p) return
+      
+      if(p.lat && p.lng){ 
+        map.setView([p.lat,p.lng],15)
+        if(tempMarker) map.removeLayer(tempMarker)
+        tempMarker = L.marker([p.lat,p.lng])
+          .addTo(map)
+          .bindPopup(`<strong>${escapeHtml(p.name)}</strong><br>${escapeHtml(p.city)}`)
+          .openPopup()
+      } else { 
+        alert('❌ Este ponto não possui coordenadas. Edite o ponto e marque a localização no mapa.') 
+      }
+    }
+
+    window.editPoint = function(id) {
+      const points = loadPoints()
+      const p = points.find(point => point.id === id)
+      if(!p) return
+      
+      populateForm(p)
+      window.scrollTo({top:0,behavior:'smooth'})
+    }
+
+    window.deletePoint = function(id) {
+      const points = loadPoints()
+      const p = points.find(point => point.id === id)
+      if(!p) return
+      
+      if(confirm(`🗑️ Confirmar exclusão de "${p.name}"?\n\nEsta ação não pode ser desfeita.`)){ 
+        const pts = points.filter(point => point.id !== id)
+        savePoints(pts)
+        renderList()
+        populateCityFilter()
+      }
+    }
+
+    function populateForm(p){
+      document.getElementById('name').value = p.name || ''
+      document.getElementById('street').value = p.street || ''
+      document.getElementById('cep').value = p.cep || ''
+      document.getElementById('neighborhood').value = p.neighborhood || ''
+      document.getElementById('city').value = p.city || ''
+      document.getElementById('state').value = p.state || ''
+      document.getElementById('country').value = p.country || ''
+      document.getElementById('items').value = p.items || ''
+      document.getElementById('notes').value = p.notes || ''
+      pays.checked = !!p.pays
+      price.style.display = pays.checked ? 'inline-block' : 'none'
+      price.value = p.price || ''
+      editingId.value = p.id
+      
+      // photo
+      if(p.photo){ 
+        currentPhotoDataUrl = p.photo
+        photoPreview.src = p.photo
+        photoPreview.style.display='inline-block'
+        clearPhoto.style.display='inline-block' 
+      } else { 
+        currentPhotoDataUrl = null
+        photoPreview.style.display='none'
+        clearPhoto.style.display='none' 
+      }
+      
+      // coords
+      if(p.lat && p.lng){ 
+        latInput.value = p.lat
+        lngInput.value = p.lng
+        if(tempMarker) map.removeLayer(tempMarker)
+        tempMarker = L.marker([p.lat,p.lng]).addTo(map)
+        map.setView([p.lat,p.lng],15) 
+      }
+    }
+
+    form.addEventListener('submit',(e)=>{
+      e.preventDefault()
+      
+      const submitBtn = form.querySelector('button[type="submit"]')
+      const originalText = submitBtn.innerHTML
+      submitBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Salvando...'
+      submitBtn.disabled = true
+      
+      const data = {
+        id: editingId.value || uid(),
+        name: document.getElementById('name').value.trim(),
+        street: document.getElementById('street').value.trim(),
+        cep: document.getElementById('cep').value.trim(),
+        neighborhood: document.getElementById('neighborhood').value.trim(),
+        city: document.getElementById('city').value.trim(),
+        state: document.getElementById('state').value.trim(),
+        country: document.getElementById('country').value.trim(),
+        items: document.getElementById('items').value.trim(),
+        notes: document.getElementById('notes').value.trim(),
+        pays: pays.checked,
+        price: pays.checked ? (price.value? parseFloat(price.value) : null) : null,
+        photo: currentPhotoDataUrl || null,
+        lat: latInput.value ? parseFloat(latInput.value) : null,
+        lng: lngInput.value ? parseFloat(lngInput.value) : null,
+        updatedAt: new Date().toISOString()
+      }
+      
+      if(!data.name || !data.city || !data.state || !data.country){ 
+        alert('❌ Preencha pelo menos: Nome do local, Cidade, Estado e País.')
+        submitBtn.innerHTML = originalText
+        submitBtn.disabled = false
+        return 
+      }
+
+      setTimeout(() => {
+        const pts = loadPoints()
+        const idx = pts.findIndex(x=>x.id===data.id)
+        if(idx>=0){ pts[idx]=data } else { pts.push(data) }
+        savePoints(pts)
+        
+        // Reset form
+        form.reset()
+        price.style.display='none'
+        editingId.value=''
+        currentPhotoDataUrl=null
+        photoPreview.style.display='none'
+        clearPhoto.style.display='none'
+        latInput.value = ''
+        lngInput.value = ''
+        if(tempMarker) {
+          map.removeLayer(tempMarker)
+          tempMarker = null
+        }
+        
+        submitBtn.innerHTML = '<i class="fas fa-check"></i> Salvo!'
+        setTimeout(() => {
+          submitBtn.innerHTML = originalText
+          submitBtn.disabled = false
+        }, 1500)
+        
+        renderList()
+        populateCityFilter()
+      }, 800)
+    })
+
+    document.getElementById('clearBtn').addEventListener('click',()=>{ 
+      if(confirm('🧹 Limpar todos os campos do formulário?')) {
+        form.reset()
+        price.style.display='none'
+        editingId.value=''
+        currentPhotoDataUrl=null
+        photoPreview.style.display='none'
+        clearPhoto.style.display='none'
+        latInput.value = ''
+        lngInput.value = ''
+        if(tempMarker) {
+          map.removeLayer(tempMarker)
+          tempMarker = null
+        }
+      }
+    })
+
+    document.getElementById('clearAll').addEventListener('click',()=>{ 
+      if(confirm('⚠️ ATENÇÃO: Apagar TODOS os pontos cadastrados?\n\nEsta ação não pode ser desfeita e todos os dados serão perdidos permanentemente.')) {
+        localStorage.removeItem(STORAGE_KEY)
+        renderList()
+        populateCityFilter()
+        alert('✅ Todos os pontos foram removidos.')
+      }
+    })
+
+    document.getElementById('exportBtn').addEventListener('click',()=>{
+      const pts = loadPoints()
+      if(!pts.length){ 
+        alert('❌ Nenhum ponto cadastrado para exportar.') 
+        return 
+      }
+      
+      const btn = document.getElementById('exportBtn')
+      const originalText = btn.innerHTML
+      btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Exportando...'
+      btn.disabled = true
+      
+      setTimeout(() => {
+        // strip large photo data for CSV by leaving a flag if photo exists
+        const header = ['id','name','street','cep','neighborhood','city','state','country','items','pays','price','hasPhoto','lat','lng','notes','updatedAt']
+        const rows = pts.map(p=> {
+          const row = header.map(h=> {
+            let value = p[h]
+            if (h === 'hasPhoto') {
+              value = p.photo ? 'true' : 'false'
+            }
+            return '"'+((value!==undefined && value!==null)? String(value).replace(/"/g,'""') : '')+'"'
+          }).join(',')
+          return row
+        })
+        
+        const csv = header.join(',')+ '\n' + rows.join('\n')
+        const blob = new Blob([csv],{type:'text/csv;charset=utf-8;'})
+        const url = URL.createObjectURL(blob)
+        const a = document.createElement('a')
+        a.href=url
+        a.download='recicla_local_export.csv'
+        a.click()
+        URL.revokeObjectURL(url)
+        
+        btn.innerHTML = '<i class="fas fa-check"></i> Exportado!'
+        setTimeout(() => {
+          btn.innerHTML = originalText
+          btn.disabled = false
+        }, 2000)
+      }, 500)
+    })
+
+    document.getElementById('importFile').addEventListener('change',(e)=>{
+      const f = e.target.files[0]
+      if(!f) return
+      
+      const reader = new FileReader()
+      reader.onload = ev=>{
+        try{
+          const text = ev.target.result
+          const lines = text.split(/\r?\n/).filter(Boolean)
+          if (lines.length < 2) {
+            throw new Error('Arquivo CSV deve ter pelo menos cabeçalho e uma linha de dados')
+          }
+          
+          const header = lines.shift().split(',').map(h=>h.replace(/^"|"$/g,'').trim())
+          const imported = lines.map(l=>{
+            const cols = l.match(/(?:"([^"]*)"|([^,]+))(?=,|$)/g) || []
+            const obj = {}
+            for(let i=0;i<header.length;i++){
+              const val = cols[i] ? cols[i].replace(/^"|"$/g,'').replace(/""/g,'"') : ''
+              obj[header[i]] = val
+            }
+            return {
+              id: obj.id || uid(),
+              name: obj.name || '',
+              street: obj.street||'', 
+              cep: obj.cep||'', 
+              neighborhood: obj.neighborhood||'', 
+              city: obj.city||'', 
+              state: obj.state||'', 
+              country: obj.country||'', 
+              items: obj.items||'', 
+              pays: obj.pays==='true', 
+              price: obj.price? parseFloat(obj.price):null, 
+              photo: null, 
+              lat: obj.lat? parseFloat(obj.lat):null, 
+              lng: obj.lng? parseFloat(obj.lng):null, 
+              notes: obj.notes||'', 
+              updatedAt: obj.updatedAt || new Date().toISOString()
+            }
+          })
+          
+          const pts = loadPoints().concat(imported)
+          savePoints(pts)
+          alert(`✅ Importação concluída com sucesso!\n\n📊 ${imported.length} pontos foram importados.`)
+          renderList()
+          populateCityFilter()
+          
+        }catch(err){ 
+          alert('❌ Erro ao importar arquivo CSV.\n\nVerifique se o arquivo está no formato correto.\n\nDetalhes: ' + err.message) 
+        }
+        
+        // Clear the input
+        e.target.value = ''
+      }
+      reader.readAsText(f,'UTF-8')
+    })
+
+    function populateCityFilter(){
+      const pts = loadPoints()
+      const cities = [...new Set(pts.map(p=>p.city).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'pt-BR'))
+      filterCity.innerHTML = '<option value="">🏙️ Todas as cidades</option>' + 
+        cities.map(c=>`<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join('')
+    }
+
+    // Event listeners for search and filters
+    search.addEventListener('input', debounce(renderList, 300))
+    filterCity.addEventListener('change', renderList)
+    filterPays.addEventListener('change', renderList)
+
+    document.getElementById('refreshList').addEventListener('click',()=>{ 
+      renderList()
+      populateCityFilter()
+    })
+
+    // Debounce function for search
+    function debounce(func, wait) {
+      let timeout
+      return function executedFunction(...args) {
+        const later = () => {
+          clearTimeout(timeout)
+          func(...args)
+        }
+        clearTimeout(timeout)
+        timeout = setTimeout(later, wait)
+      }
+    }
+
+    // Initial render
+    renderList()
+    populateCityFilter()
+
+  </script>
+</body>
+</html>
